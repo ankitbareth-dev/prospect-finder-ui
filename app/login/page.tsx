@@ -40,7 +40,7 @@ function DiscoveryMap() {
   );
 }
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const status = await sessionStatus();
   if (status === "authenticated") redirect("/dashboard");
   if (status === "unavailable") return <SessionError />;
@@ -62,6 +62,11 @@ export default async function LoginPage() {
           </svg>
           Prospect Finder
         </h1>
+        {(await searchParams).logout === "unconfirmed" && (
+          <p role="alert" className="mt-5 rounded-control bg-warning-subtle p-3 text-warning">
+            You are signed out on this browser, but the server session may still be active.
+          </p>
+        )}
         <LoginForm />
       </section>
       <DiscoveryMap />

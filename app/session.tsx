@@ -2,14 +2,14 @@ import { cookies } from "next/headers";
 
 const origin = process.env.API_ORIGIN || "http://127.0.0.1:8000";
 
-export async function authRequest(path: "login" | "check", body?: string) {
+export async function authRequest(path: "login" | "check" | "logout", body?: string) {
   const session = (await cookies()).get("session_id");
   const headers = new Headers();
   if (session) headers.set("Cookie", "session_id=" + encodeURIComponent(session.value));
   if (body) headers.set("Content-Type", "application/json");
 
   return fetch(new URL("/api/v1/auth/" + path, origin), {
-    method: path === "login" ? "POST" : "GET",
+    method: path === "check" ? "GET" : "POST",
     headers,
     body,
     cache: "no-store",
