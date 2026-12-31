@@ -114,7 +114,7 @@ export default function LoginForm() {
             aria-label={visible ? "Hide password" : "Show password"}
             aria-controls="password"
             onClick={() => setVisible(!visible)}
-            className="absolute inset-y-0 right-0 grid w-12 cursor-pointer place-items-center rounded-control text-muted hover:text-action motion-safe:transition-transform motion-safe:active:scale-90"
+            className="absolute inset-y-0 right-0 grid w-12 cursor-pointer place-items-center rounded-control text-muted hover:text-focus motion-safe:transition-transform motion-safe:active:scale-90"
           >
             <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none"
               stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">

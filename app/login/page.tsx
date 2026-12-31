@@ -7,7 +7,7 @@ export const metadata = { title: "Sign in | Prospect Finder" };
 
 function DiscoveryMap() {
   return (
-    <div aria-hidden="true" className="relative hidden self-stretch overflow-hidden rounded-dialog bg-action-pressed text-selected md:block">
+    <div aria-hidden="true" className="relative hidden self-stretch overflow-hidden rounded-dialog bg-lemon-200 text-focus md:block">
       <svg className="absolute inset-0 size-full" viewBox="0 0 640 880" preserveAspectRatio="xMidYMid slice" fill="none">
         <defs>
           <pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse">
@@ -27,12 +27,12 @@ function DiscoveryMap() {
           </g>
         ))}
         <path d="M-10 759Q116 759 163 625C210 491 326 591 408 340" stroke="currentColor" strokeWidth="2" strokeDasharray="4 7" strokeLinecap="round" />
-        <circle cx="163" cy="625" r="7" className="fill-action-pressed" stroke="currentColor" strokeWidth="3"/>
+        <circle cx="163" cy="625" r="7" className="fill-lemon-200" stroke="currentColor" strokeWidth="3"/>
         <g transform="translate(408 340)" stroke="currentColor">
           <circle r="60" opacity=".45"/>
           <circle r="41" fill="currentColor" fillOpacity=".12"/>
           <path d="M-72 0h42M30 0h42M0-72v42M0 30v42"/>
-          <circle r="14" className="fill-action-pressed" strokeWidth="2"/>
+          <circle r="14" className="fill-lemon-200" strokeWidth="2"/>
           <circle r="6" fill="currentColor"/>
         </g>
       </svg>

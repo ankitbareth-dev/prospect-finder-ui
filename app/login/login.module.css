@@ -19,7 +19,7 @@
 }
 
 .control:focus-within {
-  color: var(--color-action);
+  color: var(--color-focus);
 }
 
 .control input:focus {
