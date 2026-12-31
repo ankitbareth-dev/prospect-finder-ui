@@ -1,22 +1,73 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type SubmitEvent } from "react";
 import styles from "./login.module.css";
+
+function loginError(response: Response) {
+  switch (response.status) {
+    case 401:
+      return "Incorrect email or password. Please try again.";
+    case 422:
+      return "Check your email address and password.";
+    case 429: {
+      const seconds = Number(response.headers.get("Retry-After"));
+      return seconds > 0
+        ? `Too many attempts. Try again in ${seconds} seconds.`
+        : "Too many attempts. Please wait before trying again.";
+    }
+    case 504:
+      return "Sign-in timed out. Please try again.";
+    default:
+      return "Sign-in is temporarily unavailable. Please try again later.";
+  }
+}
 
 export default function LoginForm() {
   const [visible, setVisible] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [status, setStatus] = useState<"idle" | "loading" | "success">("idle");
+  const [error, setError] = useState("");
+  const busy = status !== "idle";
 
-  // Leave preview inputs unnamed so native form submission cannot send credentials.
+  async function signIn(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const form = new FormData(event.currentTarget);
+    setError("");
+    setStatus("loading");
+
+    try {
+      const response = await fetch("/api/v1/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: String(form.get("email")).trim(),
+          password: form.get("password"),
+        }),
+        signal: AbortSignal.timeout(15000),
+      });
+
+      if (!response.ok || (await response.json())?.success !== true) {
+        setError(loginError(response));
+        setStatus("idle");
+        return;
+      }
+      setStatus("success");
+      // Request a fresh server-rendered page with the new HttpOnly cookie.
+      window.setTimeout(() => window.location.replace("/dashboard"), 450);
+    } catch (cause) {
+      setStatus("idle");
+      setError(cause instanceof Error && cause.name === "TimeoutError"
+        ? "Sign-in timed out. Please try again."
+        : "Unable to connect. Check your connection and try again.");
+    }
+  }
+
   return (
     <form
       className="relative mt-8 space-y-5"
       method="post"
-      onChange={() => setSubmitted(false)}
-      onSubmit={(event) => {
-        event.preventDefault();
-        setSubmitted(true);
-      }}
+      onChange={() => setError("")}
+      onSubmit={signIn}
     >
       <div>
         <label className="mb-2 block font-medium" htmlFor="email">
@@ -30,6 +81,8 @@ export default function LoginForm() {
           <input
             className="field h-11 pl-11"
             id="email"
+            name="email"
+            readOnly={busy}
             type="email"
             autoComplete="username"
             placeholder="you@example.com"
@@ -49,6 +102,8 @@ export default function LoginForm() {
           <input
             className="field h-11 pr-12 pl-11"
             id="password"
+            name="password"
+            readOnly={busy}
             type={visible ? "text" : "password"}
             autoComplete="current-password"
             placeholder="Enter your password"
@@ -72,17 +127,25 @@ export default function LoginForm() {
           </button>
         </div>
       </div>
-      <button type="submit" className="btn btn-primary group mt-2 h-11 w-full text-reading motion-safe:active:scale-[0.99]">
-        Sign in
-        <svg aria-hidden="true" className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-focus-visible:translate-x-1"
-          viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"
-          strokeLinecap="round" strokeLinejoin="round">
-          <path d="M2 8h12m-5-5 5 5-5 5" />
-        </svg>
+      <button
+        type="submit"
+        disabled={busy}
+        aria-live="polite"
+        className="btn btn-primary group mt-2 h-11 w-full text-reading motion-safe:active:scale-[0.99]"
+      >
+        {status === "loading" && (
+          <span aria-hidden="true" className="size-4 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin" />
+        )}
+        {status === "success" ? "Signed in" : busy ? "Signing in..." : "Sign in"}
+        {!busy && (
+          <svg aria-hidden="true" className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-focus-visible:translate-x-1"
+            viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"
+            strokeLinecap="round" strokeLinejoin="round">
+            <path d="M2 8h12m-5-5 5 5-5 5" />
+          </svg>
+        )}
       </button>
-      <p role="status" className="mt-3 text-muted empty:hidden">
-        {submitted && "Preview only. Sign-in is not connected yet."}
-      </p>
+      <p role="alert" className="text-danger empty:hidden">{error}</p>
     </form>
   );
 }

@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { sessionStatus, SessionError } from "../session";
 import styles from "./login.module.css";
 import LoginForm from "./login-form";
 
@@ -38,7 +40,11 @@ function DiscoveryMap() {
   );
 }
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  const status = await sessionStatus();
+  if (status === "authenticated") redirect("/dashboard");
+  if (status === "unavailable") return <SessionError />;
+
   return (
     <main className="grid min-h-dvh items-center bg-surface px-6 py-8 md:grid-cols-[minmax(25rem,45%)_1fr] md:p-4">
       <section
