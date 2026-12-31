@@ -1,7 +1,6 @@
 @import "tailwindcss";
 
-/* Review desk. Use as utilities (bg-surface, text-ink) or var(--color-ink).
-   Static keeps tokens available to CSS modules before any utility uses them. */
+
 @theme static {
   --color-canvas: #f3f6f5;
   --color-surface: #ffffff;
