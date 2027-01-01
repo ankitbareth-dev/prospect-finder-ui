@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import EditCountry from "./edit-country";
 import AddSender from "./add-sender";
 import { accountsRequest, requestError } from "./api";
 import type { Sender } from "./sender";
@@ -12,6 +13,7 @@ export default function Accounts() {
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState("");
+  const [editing, setEditing] = useState<Sender>();
   const [adding, setAdding] = useState(false);
   const [success, setSuccess] = useState("");
 
@@ -82,6 +84,20 @@ export default function Accounts() {
                     <p className="text-muted">{sender.email}</p>
                   </div>
                 </div>
+                <div className="flex w-48 max-w-full items-center gap-2">
+                  <div className="min-w-0">
+                    <p className="text-label text-muted">Country</p>
+                    <p className="wrap-anywhere font-medium">{sender.country || "Not assigned"}</p>
+                  </div>
+                  <button className="cursor-pointer rounded-full p-2 text-focus hover:bg-lemon-100 disabled:opacity-50"
+                    disabled={loading} aria-label={"Edit country for " + sender.email} title="Edit country"
+                    onClick={() => { setSuccess(""); setEditing(sender); }}>
+                    <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+                      <path d="M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1 1-5ZM14 6l4 4" />
+                    </svg>
+                  </button>
+                </div>
                 <span className="text-label text-muted">
                   Verified <time dateTime={sender.verified_at}>{date.format(new Date(sender.verified_at))}</time>
                 </span>
@@ -106,6 +122,12 @@ export default function Accounts() {
           {addButton}
         </div>
       )}
+      {editing && <EditCountry sender={editing} onClose={() => setEditing(undefined)}
+        onSaved={updated => {
+          setSenders(rows => rows.map(row => row.id === updated.id ? updated : row));
+          setSuccess(updated.email + " country updated to " + updated.country + ".");
+          setEditing(undefined);
+        }} />}
       {adding && <AddSender senders={senders} onClose={() => setAdding(false)}
         onAdded={(sender) => {
           setSenders((current) => [sender, ...current]);

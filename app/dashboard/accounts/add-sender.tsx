@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { accountsRequest, requestError } from "./api";
+import CountryField from "./country-field";
 import type { Sender } from "./sender";
 
 type Props = {
@@ -12,6 +13,7 @@ type Props = {
 
 export default function AddSender({ senders, onClose, onAdded }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [country, setCountry] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -21,7 +23,7 @@ export default function AddSender({ senders, onClose, onAdded }: Props) {
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !country) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
     const email = String(fields.get("email")).trim().toLowerCase();
@@ -38,7 +40,7 @@ export default function AddSender({ senders, onClose, onAdded }: Props) {
     setBusy(true);
     try {
       const [sender] = await accountsRequest(AbortSignal.timeout(65000), {
-        email, display_name, app_password,
+        email, display_name, app_password, country,
       });
       dialog.current?.close();
       onAdded(sender);
@@ -71,6 +73,7 @@ export default function AddSender({ senders, onClose, onAdded }: Props) {
               autoComplete="email" placeholder="alex@gmail.com" required
               pattern=".+@[Gg][Mm][Aa][Ii][Ll][.][Cc][Oo][Mm]" title="Use a @gmail.com address" />
           </label>
+          <CountryField onSelect={setCountry} />
           <div>
             <div className="flex flex-wrap items-center justify-between gap-1">
               <label htmlFor="app-password" className="font-medium">Google App Password</label>
@@ -93,7 +96,7 @@ export default function AddSender({ senders, onClose, onAdded }: Props) {
         <div className="flex flex-wrap justify-end gap-3">
           <button type="button" className="btn btn-secondary" disabled={busy}
             onClick={() => dialog.current?.close()}>Cancel</button>
-          <button className="btn btn-primary" type="submit" disabled={busy} aria-live="polite">
+          <button className="btn btn-primary" type="submit" disabled={busy || !country} aria-live="polite">
             {busy && <span aria-hidden="true" className="size-4 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin" />}
             {busy ? "Verifying..." : "Verify and add"}
           </button>

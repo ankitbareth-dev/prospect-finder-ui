@@ -39,6 +39,7 @@ export default function Sidebar() {
         {[
           { href: "/dashboard", name: "Accounts", path: "M5 4h14q3 0 3 3v10q0 3-3 3H5q-3 0-3-3V7q0-3 3-3ZM3 6l9 7 9-7" },
           { href: "/dashboard/prospects", name: "Prospects", path: "M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM16 4q6 3 0 6m2 5q4 1 4 6" },
+          { href: "/dashboard/discovery", name: "Discovery", path: "M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM16 16l6 6M10 6v8M6 10h8" },
         ].map(({ href, name, path }) => (
           <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}
             aria-label={name} title={expanded ? undefined : name}
