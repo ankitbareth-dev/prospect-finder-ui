@@ -3,34 +3,9 @@
 import { useEffect, useState } from "react";
 import { requestError } from "../accounts/api";
 import { discovery, type Job } from "./api";
+import JobSummary, { active, target } from "./job-summary";
 import Sources from "./sources";
 import Queue from "./queue";
-
-function active(job: Job) {
-  return job.status === "pending" || job.status === "running";
-}
-
-function JobSummary({ job }: { job: Job }) {
-  return (
-    <div className="min-w-0 space-y-1">
-      <div className="flex flex-wrap items-center gap-2">
-        <strong>Search #{job.id}</strong>
-        <span className="rounded-full bg-lemon-100 px-2 py-1 text-label capitalize">
-          {active(job) && <span className="mr-2 inline-block size-2 rounded-full bg-focus motion-safe:animate-pulse" />}
-          {job.status.replaceAll("_", " ")}
-        </span>
-        <span>{job.discovered_count} found</span>
-      </div>
-      <p className="text-label text-muted">
-        {new Date(job.created_at).toLocaleString()}
-        {job.completed_at && " · Finished " + new Date(job.completed_at).toLocaleString()}
-      </p>
-      {job.error_message && <p className="text-danger wrap-anywhere">
-        {job.error_message.includes("429") ? "The search provider reached its rate limit. Try again later." : job.error_message}
-      </p>}
-    </div>
-  );
-}
 
 export default function Discovery() {
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -42,7 +17,7 @@ export default function Discovery() {
   const [reload, setReload] = useState(0);
   const [revision, setRevision] = useState(0);
   const running = jobs.find(active);
-  const current = running ?? jobs[0];
+  const current = jobs.find(job => String(job.id) === filter) ?? running ?? jobs[0];
 
   function refresh() {
     setLoading(true);
@@ -89,6 +64,7 @@ export default function Discovery() {
     setStarting(true);
     try {
       const job = await discovery<Job>("jobs", "POST");
+      setFilter("");
       setJobs(rows => [job, ...rows]);
       if (!active(job)) setRevision(n => n + 1);
     } catch (reason) {
@@ -103,7 +79,7 @@ export default function Discovery() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-title">Discovery</h1>
-          <p className="mt-1 text-muted">Find opportunities and review them before saving to Prospects.</p>
+          <p className="mt-1 text-muted">Each search aims to find {target} unique, qualified prospects.</p>
         </div>
         <button className="btn btn-primary" disabled={loading || starting || !!running || !!error} onClick={start}>
           {starting ? "Starting…" : running ? "Searching…" : "Start prospect search"}
@@ -123,7 +99,7 @@ export default function Discovery() {
         <div className="divide-y divide-divider">
           {!loading && !error && !jobs.length && <p>No searches yet.</p>}
           {jobs.map(job => (
-            <div key={job.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+            <div key={job.id} className="flex flex-wrap items-center justify-between gap-4 py-5 sm:gap-8">
               <JobSummary job={job} />
               <button className="btn btn-secondary" onClick={() => { setFilter(String(job.id)); setTab("Review queue"); }}>
                 View results
@@ -133,7 +109,9 @@ export default function Discovery() {
         </div>
       ) : (
         <>
-          <div role="status">{current && <JobSummary job={current} />}</div>
+          {current && <div role="status" className="rounded-dialog border border-divider p-4 sm:p-5">
+            <JobSummary job={current} />
+          </div>}
           <Queue jobs={jobs} filter={filter} setFilter={setFilter} revision={revision} />
         </>
       )}
