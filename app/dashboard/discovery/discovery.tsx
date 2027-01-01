@@ -79,7 +79,7 @@ export default function Discovery() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-title">Discovery</h1>
-          <p className="mt-1 text-muted">Each search aims to find {target} unique, qualified prospects.</p>
+          <p className="mt-1 text-muted">Each search targets {target} qualified prospects, prioritizing AI/ML and agentic AI before traditional services.</p>
         </div>
         <button className="btn btn-primary" disabled={loading || starting || !!running || !!error} onClick={start}>
           {starting ? "Starting…" : running ? "Searching…" : "Start prospect search"}

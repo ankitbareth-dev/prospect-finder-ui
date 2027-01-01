@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { accountsRequest, requestError } from "../accounts/api";
 import type { Sender } from "../accounts/sender";
 import { contacts, contactKeys, discovery, type Lead } from "./api";
+import { CategoryField } from "./service-priority";
 import { canApprove, opportunityTypes } from "./eligibility";
 
 export type Action = "Edit" | "Reject" | "Approve" | "Bulk approve";
@@ -22,7 +23,7 @@ function EditFields({ lead }: { lead: Lead }) {
             type={key === "email" ? "email" : ["website", "linkedin_url"].includes(key) ? "url" : "text"} />
         </label>
       ))}
-      <label>Service category<input className="field" required name="service_category" defaultValue={lead.service_category} /></label>
+      <CategoryField current={lead.service_category} />
       <label>Opportunity type
         <select className="field capitalize" name="opportunity_type" defaultValue={lead.opportunity_type}>
           {opportunityTypes.map(type => <option key={type} value={type}>{type.replaceAll("_", " ")}</option>)}

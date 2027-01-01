@@ -2,6 +2,7 @@
 import { requestError } from "../accounts/api";
 import { contacts, contactKeys, discovery, type Job, type Lead } from "./api";
 import { canApprove, isExcluded } from "./eligibility";
+import { PriorityBadge, priorityOf } from "./service-priority";
 import ReviewDialog, { type Action } from "./review-dialog";
 
 function title(lead: Lead) {
@@ -16,7 +17,7 @@ function Detail({ lead, open }: { lead: Lead; open: (action: Action) => void }) 
         <p className="text-label text-muted capitalize">{lead.opportunity_type.replaceAll("_", " ")}
           {lead.opportunity_date && " · " + new Date(lead.opportunity_date).toLocaleDateString()}</p>
         <h2 className="mt-1 text-xl font-semibold">{title(lead)}</h2>
-        <p className="text-muted">{lead.service_category} · Search #{lead.discovery_job_id}</p>
+        <p className="mt-1 flex flex-wrap items-center gap-2 text-muted"><PriorityBadge category={lead.service_category} /> {lead.service_category} · Search #{lead.discovery_job_id}</p>
       </div>
       <p className="rounded-xl bg-canvas p-4 text-reading whitespace-pre-wrap">{lead.requirement}</p>
       <dl className="grid gap-3 sm:grid-cols-2">
@@ -53,7 +54,8 @@ type Props = { jobs: Job[]; filter: string; setFilter: (id: string) => void; rev
 
 export default function Queue({ jobs, filter, setFilter, revision }: Props) {
   const [status, setStatus] = useState(filter ? "" : "pending");
-  const [rows, setRows] = useState<Lead[]>([]);
+  const [results, setRows] = useState<Lead[]>([]);
+  const [priority, setPriority] = useState("");
   const [selected, select] = useState<number[]>([]);
   const [focus, setFocus] = useState<number>();
   const [dialog, setDialog] = useState<{ action: Action; leads: Lead[] }>();
@@ -61,6 +63,7 @@ export default function Queue({ jobs, filter, setFilter, revision }: Props) {
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
   const [reload, retry] = useState(0);
+  const rows = priority ? results.filter(row => priorityOf(row.service_category) === priority) : results;
   const lead = rows.find(row => row.id === focus) ?? rows[0];
   const eligible = rows.filter(canApprove);
   const checked = eligible.filter(row => selected.includes(row.id));
@@ -100,6 +103,17 @@ export default function Queue({ jobs, filter, setFilter, revision }: Props) {
           <option value="">All statuses</option>
           {["pending", "approved", "rejected"].map(s => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}
         </select>
+        <select aria-label="Service priority" className="field w-auto max-w-full" value={priority}
+          onChange={event => {
+            setPriority(event.target.value);
+            select([]);
+            setFocus(undefined);
+            setNotice("");
+          }}>
+          <option value="">All priorities</option>
+          <option value="Primary">Primary - AI/ML</option>
+          <option value="Secondary">Secondary - Traditional</option>
+        </select>
         <select aria-label="Search" className="field w-auto" value={filter} onChange={e => { reset(); setFilter(e.target.value); }}>
           <option value="">All searches</option>
           {jobs.map(job => <option key={job.id} value={job.id}>Search #{job.id}</option>)}
@@ -130,7 +144,7 @@ export default function Queue({ jobs, filter, setFilter, revision }: Props) {
                   onClick={() => { setFocus(row.id); document.getElementById("lead-details")?.scrollIntoView({ block: "nearest" }); }}>
                   <span className="block truncate text-identity">{title(row)}</span>
                   <span className="line-clamp-2 text-muted wrap-anywhere">{row.requirement}</span>
-                  <span className="block text-label capitalize">{row.status}{isExcluded(row) ? " · Excluded" : !row.email && " · Missing email"}</span>
+                  <span className="flex flex-wrap items-center gap-2 text-label capitalize"><PriorityBadge category={row.service_category} />{row.status}{isExcluded(row) ? " · Excluded" : !row.email && " · Missing email"}</span>
                 </button>
               </div>
             ))}
