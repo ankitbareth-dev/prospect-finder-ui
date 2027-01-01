@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from "react";
 import { requestError } from "../accounts/api";
 import { contacts, contactKeys, discovery, type Job, type Lead } from "./api";
+import { canApprove, isExcluded } from "./eligibility";
 import ReviewDialog, { type Action } from "./review-dialog";
 
 function title(lead: Lead) {
@@ -8,6 +9,7 @@ function title(lead: Lead) {
 }
 
 function Detail({ lead, open }: { lead: Lead; open: (action: Action) => void }) {
+  const blocked = isExcluded(lead);
   return (
     <article className="min-w-0 space-y-5 p-4 wrap-anywhere sm:p-6">
       <div>
@@ -21,7 +23,7 @@ function Detail({ lead, open }: { lead: Lead; open: (action: Action) => void }) 
         {contactKeys.map(key => (lead[key] || key === "email") && (
           <div key={key}>
             <dt className="text-label text-muted">{contacts[key]}</dt>
-            <dd>{lead[key] || "Add an email before approval"}</dd>
+            <dd>{lead[key] || (blocked ? "Not available" : "Add an email before approval")}</dd>
           </div>
         ))}
       </dl>
@@ -31,11 +33,16 @@ function Detail({ lead, open }: { lead: Lead; open: (action: Action) => void }) 
           ? <a className="block py-1 text-info underline underline-offset-4" key={index} href={url} target="_blank" rel="noreferrer">{url} ↗</a>
           : <p key={index}>{url}</p>)}
       </div>
+      {blocked && lead.status === "pending" && (
+        <p className="rounded-control bg-warning-subtle p-3 text-warning">
+          Excluded from approval. Reject this opportunity to remove it from the pending queue.
+        </p>
+      )}
       {lead.status === "pending" && (
         <div className="flex flex-wrap gap-2 border-t border-divider pt-4">
-          <button className="btn btn-secondary" onClick={() => open("Edit")}>Edit</button>
+          {!blocked && <button className="btn btn-secondary" onClick={() => open("Edit")}>Edit</button>}
           <button className="btn btn-secondary text-danger" onClick={() => open("Reject")}>Reject</button>
-          <button className="btn btn-primary sm:ml-auto" disabled={!lead.email} onClick={() => open("Approve")}>Approve</button>
+          <button className="btn btn-primary sm:ml-auto" disabled={!canApprove(lead)} onClick={() => open("Approve")}>Approve</button>
         </div>
       )}
     </article>
@@ -55,7 +62,7 @@ export default function Queue({ jobs, filter, setFilter, revision }: Props) {
   const [loading, setLoading] = useState(true);
   const [reload, retry] = useState(0);
   const lead = rows.find(row => row.id === focus) ?? rows[0];
-  const eligible = rows.filter(row => row.status === "pending" && row.email);
+  const eligible = rows.filter(canApprove);
   const checked = eligible.filter(row => selected.includes(row.id));
 
   useEffect(() => {
@@ -69,7 +76,7 @@ export default function Queue({ jobs, filter, setFilter, revision }: Props) {
         if (signal.aborted) return;
         setRows(data);
         setError("");
-        select(ids => ids.filter(id => data.some(row => row.id === id && row.status === "pending" && row.email)));
+        select(ids => ids.filter(id => data.some(row => row.id === id && canApprove(row))));
       })
       .catch(reason => { if (!signal.aborted) setError(requestError(reason)); })
       .finally(() => { if (!signal.aborted) setLoading(false); });
@@ -87,6 +94,7 @@ export default function Queue({ jobs, filter, setFilter, revision }: Props) {
 
   return (
     <div className="space-y-3">
+      <p className="text-label text-muted">Discovery excludes tenders, requests for proposals or quotes, contract roles and freelance work.</p>
       <div className="flex flex-wrap items-center gap-3">
         <select aria-label="Review status" className="field w-auto" value={status} onChange={e => { reset(); setStatus(e.target.value); }}>
           <option value="">All statuses</option>
@@ -99,7 +107,7 @@ export default function Queue({ jobs, filter, setFilter, revision }: Props) {
         {eligible.length > 0 && <label className="flex items-center gap-2">
           <input type="checkbox" checked={checked.length === eligible.length}
             onChange={e => select(e.target.checked ? eligible.map(row => row.id) : [])} />
-          Select all with email
+          Select all eligible
         </label>}
         {!!checked.length && <button className="btn btn-primary" onClick={() => setDialog({ action: "Bulk approve", leads: checked })}>
           Approve selected ({checked.length})
@@ -116,13 +124,13 @@ export default function Queue({ jobs, filter, setFilter, revision }: Props) {
           <div className="max-h-[65vh] divide-y divide-divider overflow-auto rounded-l-2xl lg:border-r lg:border-divider">
             {rows.map(row => (
               <div key={row.id} className={"flex items-center gap-3 px-4 " + (row === lead ? "bg-lemon-100" : "hover:bg-canvas")}>
-                {row.status === "pending" && <input type="checkbox" disabled={!row.email} aria-label={"Select " + title(row)}
+                {row.status === "pending" && <input type="checkbox" disabled={!canApprove(row)} aria-label={"Select " + title(row)}
                   checked={selected.includes(row.id)} onChange={e => select(e.target.checked ? [...selected, row.id] : selected.filter(id => id !== row.id))} />}
                 <button className="min-w-0 flex-1 cursor-pointer space-y-1 py-4 text-left" aria-pressed={row === lead}
                   onClick={() => { setFocus(row.id); document.getElementById("lead-details")?.scrollIntoView({ block: "nearest" }); }}>
                   <span className="block truncate text-identity">{title(row)}</span>
                   <span className="line-clamp-2 text-muted wrap-anywhere">{row.requirement}</span>
-                  <span className="block text-label capitalize">{row.status}{!row.email && " · Missing email"}</span>
+                  <span className="block text-label capitalize">{row.status}{isExcluded(row) ? " · Excluded" : !row.email && " · Missing email"}</span>
                 </button>
               </div>
             ))}

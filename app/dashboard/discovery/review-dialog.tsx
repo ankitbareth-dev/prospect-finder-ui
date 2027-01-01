@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { accountsRequest, requestError } from "../accounts/api";
 import type { Sender } from "../accounts/sender";
-import { contacts, contactKeys, discovery, types, type Lead } from "./api";
+import { contacts, contactKeys, discovery, type Lead } from "./api";
+import { canApprove, opportunityTypes } from "./eligibility";
 
 export type Action = "Edit" | "Reject" | "Approve" | "Bulk approve";
 
@@ -24,7 +25,7 @@ function EditFields({ lead }: { lead: Lead }) {
       <label>Service category<input className="field" required name="service_category" defaultValue={lead.service_category} /></label>
       <label>Opportunity type
         <select className="field capitalize" name="opportunity_type" defaultValue={lead.opportunity_type}>
-          {types.map(type => <option key={type} value={type}>{type.replaceAll("_", " ")}</option>)}
+          {opportunityTypes.map(type => <option key={type} value={type}>{type.replaceAll("_", " ")}</option>)}
         </select>
       </label>
       <label>Opportunity date (local)
@@ -74,6 +75,10 @@ export default function ReviewDialog({ leads, action, close, done }: Props) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (approving && !leads.every(canApprove)) {
+      setError("Only eligible pending prospects with an email can be approved.");
+      return;
+    }
     const form = new FormData(event.currentTarget);
     setBusy(true);
     setError("");

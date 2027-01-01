@@ -12,7 +12,7 @@ export const contacts = {
   job_title: "Job title", website: "Website", country: "Country", industry: "Industry", linkedin_url: "LinkedIn",
 };
 export const contactKeys = Object.keys(contacts) as (keyof typeof contacts)[];
-export const types = ["freelance_project", "job_posting", "service_requirement", "request_for_proposal", "other"];
+
 
 export type Lead = Record<keyof typeof contacts, string | null> & {
   id: number;
@@ -31,6 +31,7 @@ const errors: Record<string, string> = {
   JOB_ACTIVE: "A search is already in progress.",
   DISCOVERY_NOT_CONFIGURED: "Discovery needs to be configured on the server.",
   JOB_NOT_FOUND: "Search not found. Refresh the job history.",
+  EXCLUDED_OPPORTUNITY: "This selection includes tender, contract or freelance work. Remove excluded opportunities before saving.",
   INVALID_EDIT: "Check the email, URLs and required details.",
   EMAIL_REQUIRED: "Add an email to every selected prospect first.",
   DUPLICATE_SELECTION: "Select each prospect only once.",
