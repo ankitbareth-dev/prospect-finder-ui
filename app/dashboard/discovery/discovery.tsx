@@ -1,8 +1,9 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { requestError } from "../accounts/api";
 import { discovery, type Job } from "./api";
+import Sources from "./sources";
 import Queue from "./queue";
 
 function active(job: Job) {
@@ -33,7 +34,7 @@ function JobSummary({ job }: { job: Job }) {
 
 export default function Discovery() {
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [history, setHistory] = useState(false);
+  const [tab, setTab] = useState("Review queue");
   const [filter, setFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
@@ -110,21 +111,21 @@ export default function Discovery() {
       </div>
       {error && <div role="alert" className="text-danger">{error}</div>}
       <div className="flex flex-wrap items-center gap-2 border-b border-divider pb-3">
-        {["Review queue", "Job history"].map((label, index) => (
-          <button key={label} aria-pressed={history === !!index} onClick={() => setHistory(!!index)}
+        {["Review queue", "Job history", "Manage sources"].map(label => (
+          <button key={label} aria-pressed={tab === label} onClick={() => setTab(label)}
             className="cursor-pointer rounded-full px-4 py-2 font-medium hover:bg-lemon-100 aria-pressed:bg-selected">{label}</button>
         ))}
         <button className="btn btn-secondary ml-auto" onClick={refresh} disabled={loading || starting}>
           {loading ? "Loading…" : "Refresh"}
         </button>
       </div>
-      {history ? (
+      {tab === "Manage sources" ? <Sources key={reload} /> : tab === "Job history" ? (
         <div className="divide-y divide-divider">
           {!loading && !error && !jobs.length && <p>No searches yet.</p>}
           {jobs.map(job => (
             <div key={job.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
               <JobSummary job={job} />
-              <button className="btn btn-secondary" onClick={() => { setFilter(String(job.id)); setHistory(false); }}>
+              <button className="btn btn-secondary" onClick={() => { setFilter(String(job.id)); setTab("Review queue"); }}>
                 View results
               </button>
             </div>

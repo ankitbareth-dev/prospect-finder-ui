@@ -1,9 +1,10 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 
 const routes = new Map([
-  ["GET", /^(jobs(\/[1-9]\d*)?|prospects)$/],
-  ["POST", /^(jobs|prospects\/(bulk-approve|[1-9]\d*\/(approve|reject)))$/],
-  ["PATCH", /^prospects\/[1-9]\d*$/],
+  ["GET", /^(jobs(\/[1-9]\d*)?|prospects|sources)$/],
+  ["POST", /^(jobs|sources|prospects\/(bulk-approve|[1-9]\d*\/(approve|reject)))$/],
+  ["PATCH", /^(prospects|sources)\/[1-9]\d*$/],
+  ["DELETE", /^sources\/[1-9]\d*$/],
 ]);
 
 async function handle(request: NextRequest, context: RouteContext<"/api/v1/discovery/[...path]">) {
@@ -27,7 +28,7 @@ async function handle(request: NextRequest, context: RouteContext<"/api/v1/disco
     if (request.headers.get("content-type")?.split(";")[0] !== "application/json") {
       return NextResponse.json({}, { status: 415 });
     }
-    if (method === "PATCH" || path.endsWith("approve")) {
+    if (path === "sources" || method === "PATCH" || path.endsWith("approve")) {
       headers.set("Content-Type", "application/json");
       body = await request.text();
     }
@@ -49,4 +50,4 @@ async function handle(request: NextRequest, context: RouteContext<"/api/v1/disco
   }
 }
 
-export { handle as GET, handle as POST, handle as PATCH };
+export { handle as GET, handle as POST, handle as PATCH, handle as DELETE };

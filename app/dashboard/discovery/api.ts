@@ -26,6 +26,8 @@ export type Lead = Record<keyof typeof contacts, string | null> & {
 };
 
 const errors: Record<string, string> = {
+  SOURCE_EXISTS: "This URL is already saved.",
+  SOURCE_NOT_FOUND: "Source no longer exists. Close this dialog and refresh the sources.",
   JOB_ACTIVE: "A search is already in progress.",
   DISCOVERY_NOT_CONFIGURED: "Discovery needs to be configured on the server.",
   JOB_NOT_FOUND: "Search not found. Refresh the job history.",
@@ -49,7 +51,10 @@ export async function discovery<T>(path: string, method = "GET", data?: object, 
     throw new Error("Session expired. Sign in again.");
   }
   const result = await response.json().catch(() => null);
-  if (!response.ok || result?.data == null) {
+  if (response.status === 422 && path.startsWith("sources")) {
+    throw new Error("Enter a public HTTP or HTTPS URL without login details.");
+  }
+  if (!response.ok || (result?.data == null && !(method === "DELETE" && result?.data === null))) {
     throw new Error(errors[result?.code] ?? (
       response.status === 422 ? "Check the submitted fields, email and website addresses." :
       response.status === 429 ? "Too many requests. Wait a moment and retry." :
